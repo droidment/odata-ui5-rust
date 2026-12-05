@@ -77,6 +77,7 @@ impl Default for ConnectDialogState {
 #[derive(Debug, Clone, Default)]
 struct CreateDialogState {
     open: bool,
+    is_unplanned_preset: bool,
     fields: BTreeMap<String, String>,
     error: Option<String>,
 }
@@ -130,6 +131,8 @@ pub struct FioriApp {
     edit_buffers: BTreeMap<String, String>,
 
     show_blueprint_inspector: bool,
+    whats_new_open: bool,
+    unplanned_seq: u32,
     value_help_modal: Option<ValueHelpModalState>,
     create_dialog: CreateDialogState,
     connect_dialog: ConnectDialogState,
@@ -186,6 +189,8 @@ impl FioriApp {
             editing: false,
             edit_buffers: BTreeMap::new(),
             show_blueprint_inspector: false,
+            whats_new_open: false,
+            unplanned_seq: 1,
             value_help_modal: None,
             create_dialog: CreateDialogState::default(),
             connect_dialog: ConnectDialogState::default(),
@@ -684,21 +689,37 @@ impl FioriApp {
         });
     }
 
-    fn open_create_dialog(&mut self) {
+    fn open_create_dialog(&mut self, unplanned: bool) {
         let mut fields = BTreeMap::new();
+        let unplanned_code = format!("UNPL-{:03}", self.unplanned_seq);
         if let Some(spec) = self.active_spec() {
             for field in &spec.all_fields {
                 let default_val = match field.property.as_str() {
                     "Plant" => "1010",
+                    "MasterInspCharacteristic" if unplanned => unplanned_code.as_str(),
                     "MasterInspCharcVersion" => "000001",
                     "CharcType" => "Quantitative",
                     "ReleaseStatus" => "In Preparation",
                     "StatusCriticality" => "2",
                     "IsQuantitative" => "true",
-                    "IsRequiredCharacteristic" => "true",
+                    "IsRequiredCharacteristic" => {
+                        if unplanned {
+                            "false"
+                        } else {
+                            "true"
+                        }
+                    }
+                    "IsUnplanned" => {
+                        if unplanned {
+                            "true"
+                        } else {
+                            "false"
+                        }
+                    }
                     "UnitOfMeasure" => "MM",
                     "DecimalPlaces" => "2",
                     "ValidFrom" => "2026-12-05",
+                    "InspectorNotes" if unplanned => "Unplanned ad-hoc inspection characteristic",
                     _ => "",
                 };
                 fields.insert(field.property.clone(), default_val.to_owned());
@@ -706,6 +727,7 @@ impl FioriApp {
         }
         self.create_dialog = CreateDialogState {
             open: true,
+            is_unplanned_preset: unplanned,
             fields,
             error: None,
         };
@@ -775,6 +797,23 @@ impl FioriApp {
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         egui::widgets::global_theme_preference_buttons(ui);
+
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new("✨ What's New")
+                                        .strong()
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(p.accent),
+                            )
+                            .on_hover_text(
+                                "See everything implemented for Inspection Characteristics",
+                            )
+                            .clicked()
+                        {
+                            self.whats_new_open = !self.whats_new_open;
+                        }
 
                         let inspector_label = if self.show_blueprint_inspector {
                             "Hide IR / CSDL"
@@ -1007,9 +1046,17 @@ impl FioriApp {
 
                         if matches!(self.backend, BackendMode::MockF2358)
                             && spec.entity_set == "MasterInspCharacteristics"
-                            && ui.button("+ Create").clicked()
                         {
-                            self.open_create_dialog();
+                            if ui.button("+ Create").clicked() {
+                                self.open_create_dialog(false);
+                            }
+                            if ui
+                                .button("+ Unplanned")
+                                .on_hover_text("Add an ad-hoc Unplanned Inspection Characteristic")
+                                .clicked()
+                            {
+                                self.open_create_dialog(true);
+                            }
                         }
 
                         for action in spec.list.actions.iter().rev() {
@@ -1044,6 +1091,7 @@ impl FioriApp {
                         "InspCharacteristicText" => 210.0,
                         "ReleaseStatus" => 130.0,
                         "CharcType" | "InspectionMethod" => 110.0,
+                        "IsUnplanned" => 84.0,
                         "Plant" | "MasterInspCharcVersion" | "UnitOfMeasure" => 72.0,
                         _ => 98.0,
                     };
@@ -1087,6 +1135,32 @@ impl FioriApp {
                                                         .color(fg),
                                                 );
                                             });
+                                    } else if col.property == "IsUnplanned" {
+                                        let unplanned = record
+                                            .values
+                                            .get("IsUnplanned")
+                                            .and_then(EdmValue::as_bool)
+                                            .unwrap_or(false);
+                                        if unplanned {
+                                            Frame::new()
+                                                .fill(p.warning_bg)
+                                                .corner_radius(CornerRadius::same(10))
+                                                .inner_margin(Margin::symmetric(8, 2))
+                                                .show(ui, |ui| {
+                                                    ui.label(
+                                                        RichText::new("Unplanned")
+                                                            .small()
+                                                            .strong()
+                                                            .color(p.warning_fg),
+                                                    );
+                                                });
+                                        } else {
+                                            ui.label(
+                                                RichText::new("Planned")
+                                                    .small()
+                                                    .color(p.muted_text),
+                                            );
+                                        }
                                     } else if col.property == "InspCharacteristicText" {
                                         ui.label(RichText::new(val_text).strong());
                                     } else {
@@ -1429,18 +1503,69 @@ impl FioriApp {
             }
         }
 
-        // Create Characteristic Modal
+        // Create Characteristic Modal (Planned Master or Unplanned Ad-Hoc)
         if self.create_dialog.open {
             let mut open = self.create_dialog.open;
             let mut submit = false;
             let mut pending_create_vh: Option<(ValueHelpSpec, String)> = None;
             let spec = self.active_spec().cloned();
+            let window_title = if self.create_dialog.is_unplanned_preset {
+                "Add Unplanned Inspection Characteristic"
+            } else {
+                "Create Master Inspection Characteristic"
+            };
 
-            egui::Window::new("Create Master Inspection Characteristic")
+            egui::Window::new(window_title)
                 .open(&mut open)
                 .resizable(true)
-                .default_width(540.0)
+                .default_width(560.0)
                 .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Characteristic Mode:").strong());
+                        if ui
+                            .selectable_label(
+                                !self.create_dialog.is_unplanned_preset,
+                                "Planned (Master)",
+                            )
+                            .clicked()
+                        {
+                            self.create_dialog.is_unplanned_preset = false;
+                            self.create_dialog
+                                .fields
+                                .insert("IsUnplanned".to_owned(), "false".to_owned());
+                            self.create_dialog
+                                .fields
+                                .insert("IsRequiredCharacteristic".to_owned(), "true".to_owned());
+                        }
+                        if ui
+                            .selectable_label(
+                                self.create_dialog.is_unplanned_preset,
+                                "Unplanned (Ad-Hoc)",
+                            )
+                            .clicked()
+                        {
+                            self.create_dialog.is_unplanned_preset = true;
+                            self.create_dialog
+                                .fields
+                                .insert("IsUnplanned".to_owned(), "true".to_owned());
+                            self.create_dialog
+                                .fields
+                                .insert("IsRequiredCharacteristic".to_owned(), "false".to_owned());
+                            let current_id = self
+                                .create_dialog
+                                .fields
+                                .get("MasterInspCharacteristic")
+                                .cloned()
+                                .unwrap_or_default();
+                            if current_id.trim().is_empty() {
+                                self.create_dialog.fields.insert(
+                                    "MasterInspCharacteristic".to_owned(),
+                                    format!("UNPL-{:03}", self.unplanned_seq),
+                                );
+                            }
+                        }
+                    });
+                    ui.separator();
                     if let Some(err) = &self.create_dialog.error {
                         ui.label(RichText::new(err).color(p.negative_fg));
                         ui.add_space(4.0);
@@ -1464,18 +1589,33 @@ impl FioriApp {
                                                 .fields
                                                 .entry(field.property.clone())
                                                 .or_default();
-                                            ui.add(
-                                                egui::TextEdit::singleline(buf)
-                                                    .desired_width(240.0),
-                                            );
-                                            if let Some(vh) = &field.value_help
-                                                && ui
-                                                    .small_button("…")
-                                                    .on_hover_text(format!("Choose {}", vh.label))
-                                                    .clicked()
-                                            {
-                                                pending_create_vh =
-                                                    Some((vh.clone(), field.property.clone()));
+                                            if field.edm_type == EdmType::Boolean {
+                                                let mut checked = buf.eq_ignore_ascii_case("true");
+                                                if ui.checkbox(&mut checked, "").changed() {
+                                                    *buf = if checked { "true" } else { "false" }
+                                                        .to_owned();
+                                                    if field.property == "IsUnplanned" {
+                                                        self.create_dialog.is_unplanned_preset =
+                                                            checked;
+                                                    }
+                                                }
+                                            } else {
+                                                ui.add(
+                                                    egui::TextEdit::singleline(buf)
+                                                        .desired_width(240.0),
+                                                );
+                                                if let Some(vh) = &field.value_help
+                                                    && ui
+                                                        .small_button("…")
+                                                        .on_hover_text(format!(
+                                                            "Choose {}",
+                                                            vh.label
+                                                        ))
+                                                        .clicked()
+                                                {
+                                                    pending_create_vh =
+                                                        Some((vh.clone(), field.property.clone()));
+                                                }
                                             }
                                         });
                                         ui.end_row();
@@ -1485,10 +1625,15 @@ impl FioriApp {
                     }
                     ui.separator();
                     ui.horizontal(|ui| {
+                        let submit_label = if self.create_dialog.is_unplanned_preset {
+                            "Add Unplanned"
+                        } else {
+                            "Create"
+                        };
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Create").strong().color(Color32::WHITE),
+                                    RichText::new(submit_label).strong().color(Color32::WHITE),
                                 )
                                 .fill(p.accent),
                             )
@@ -1512,12 +1657,22 @@ impl FioriApp {
                 match build_record_from_strings(&spec, &self.create_dialog.fields) {
                     Ok(rec) => match self.mock_service.create_characteristic(rec) {
                         Ok(created) => {
+                            let is_unplanned =
+                                created.values.get("IsUnplanned") == Some(&EdmValue::Bool(true));
+                            if is_unplanned {
+                                self.unplanned_seq += 1;
+                            }
                             self.create_dialog.open = false;
                             self.create_dialog.error = None;
                             self.apply_filters(None);
+                            let kind_label = if is_unplanned {
+                                "Added unplanned characteristic"
+                            } else {
+                                "Created characteristic"
+                            };
                             self.status_banner = Some(StatusBanner {
                                 text: format!(
-                                    "Created {} ({}).",
+                                    "{kind_label} {} ({}).",
                                     created.get_str("MasterInspCharacteristic"),
                                     created.get_str("MasterInspCharcVersion")
                                 ),
@@ -1631,6 +1786,25 @@ impl FioriApp {
                 self.switch_to_mock_service();
             }
         }
+
+        if let Some(wn_action) =
+            crate::whats_new::render_whats_new_window(ctx, &mut self.whats_new_open, p)
+        {
+            match wn_action {
+                crate::whats_new::WhatsNewAction::CreatePlanned => self.open_create_dialog(false),
+                crate::whats_new::WhatsNewAction::CreateUnplanned => {
+                    self.open_create_dialog(true);
+                }
+                crate::whats_new::WhatsNewAction::OpenFirstObjectPage => {
+                    if !self.rows.is_empty() {
+                        self.open_object_page(self.selected_row.unwrap_or(0));
+                    }
+                }
+                crate::whats_new::WhatsNewAction::ToggleInspector => {
+                    self.show_blueprint_inspector = !self.show_blueprint_inspector;
+                }
+            }
+        }
     }
 }
 
@@ -1741,13 +1915,51 @@ mod tests {
     #[test]
     fn headless_fiori_app_filters_navigates_edits_and_runs_actions() {
         let mut app = FioriApp::new_headless();
-        assert_eq!(app.rows().len(), 8);
+        assert_eq!(app.rows().len(), 9);
         assert_eq!(app.active_entity_set, "MasterInspCharacteristics");
+        assert!(!app.whats_new_open);
+
+        // Create an unplanned inspection characteristic via preset
+        app.open_create_dialog(true);
+        assert!(app.create_dialog.is_unplanned_preset);
+        assert_eq!(
+            app.create_dialog
+                .fields
+                .get("MasterInspCharacteristic")
+                .map(String::as_str),
+            Some("UNPL-001")
+        );
+        assert_eq!(
+            app.create_dialog
+                .fields
+                .get("IsUnplanned")
+                .map(String::as_str),
+            Some("true")
+        );
+        app.create_dialog.fields.insert(
+            "InspCharacteristicText".to_owned(),
+            "Ad-Hoc Coolant Temp Check".to_owned(),
+        );
+        let spec = app.active_spec().expect("active spec").clone();
+        let rec = build_record_from_strings(&spec, &app.create_dialog.fields)
+            .expect("valid unplanned record");
+        let created = app
+            .mock_service
+            .create_characteristic(rec)
+            .expect("create unplanned succeeds");
+        assert_eq!(
+            created.values.get("IsUnplanned"),
+            Some(&EdmValue::Bool(true))
+        );
+        app.unplanned_seq += 1;
+        app.apply_filters(None);
+        assert_eq!(app.rows().len(), 10);
+        assert_eq!(app.unplanned_seq, 2);
 
         // Filter by Plant = 1010
         app.filters.insert("Plant".to_owned(), "1010".to_owned());
         app.apply_filters(None);
-        assert_eq!(app.rows().len(), 3);
+        assert_eq!(app.rows().len(), 4);
 
         // Open Object Page for DIM-WALL (In Preparation)
         let wall_idx = app
@@ -1778,7 +1990,7 @@ mod tests {
 
         // Execute CreateNewVersion and confirm selection switches to v000003
         app.invoke_bound_action(wall_idx, "CreateNewVersion", None);
-        assert_eq!(app.rows().len(), 4);
+        assert_eq!(app.rows().len(), 5);
         if let ActiveView::ObjectPage(new_idx) = app.active_view {
             assert_eq!(
                 app.rows()[new_idx].get_str("MasterInspCharcVersion"),

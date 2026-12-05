@@ -27,6 +27,7 @@
         <Property Name="StatusCriticality" Type="Edm.Int32" Nullable="false"/>
         <Property Name="IsQuantitative" Type="Edm.Boolean" Nullable="false"/>
         <Property Name="IsRequiredCharacteristic" Type="Edm.Boolean" Nullable="false"/>
+        <Property Name="IsUnplanned" Type="Edm.Boolean" Nullable="false"/>
         <Property Name="TargetValue" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
         <Property Name="LowerSpecificationLimit" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
         <Property Name="UpperSpecificationLimit" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
@@ -121,6 +122,9 @@
       </Annotations>
       <Annotations Target="SAP.MasterInspCharacteristicType/IsRequiredCharacteristic">
         <Annotation Term="Common.Label" String="Required Characteristic"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/IsUnplanned">
+        <Annotation Term="Common.Label" String="Unplanned"/>
       </Annotations>
       <Annotations Target="SAP.MasterInspCharacteristicType/TargetValue">
         <Annotation Term="Common.Label" String="Target Value"/>
@@ -244,6 +248,10 @@
               <PropertyValue Property="Value" Path="CharcType"/>
             </Record>
             <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Origin"/>
+              <PropertyValue Property="Value" Path="IsUnplanned"/>
+            </Record>
+            <Record Type="UI.DataField">
               <PropertyValue Property="Label" String="Release Status"/>
               <PropertyValue Property="Value" Path="ReleaseStatus"/>
               <PropertyValue Property="Criticality" Path="StatusCriticality"/>
@@ -312,6 +320,9 @@
                 </Record>
                 <Record Type="UI.DataField">
                   <PropertyValue Property="Value" Path="IsRequiredCharacteristic"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="IsUnplanned"/>
                 </Record>
                 <Record Type="UI.DataField">
                   <PropertyValue Property="Value" Path="ValidFrom"/>

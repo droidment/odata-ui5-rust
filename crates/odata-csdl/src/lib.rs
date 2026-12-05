@@ -709,7 +709,7 @@ mod tests {
                 "MasterInspCharcVersion"
             ]
         );
-        assert_eq!(main_type.properties.len(), 19);
+        assert_eq!(main_type.properties.len(), 20);
         assert_eq!(
             main_type
                 .property("TargetValue")
@@ -753,6 +753,6 @@ mod tests {
             )
             .expect("UI.LineItem resolved via full namespace or alias");
         let items = line_item.expr.as_collection().expect("LineItem collection");
-        assert_eq!(items.len(), 14);
+        assert_eq!(items.len(), 15);
     }
 }

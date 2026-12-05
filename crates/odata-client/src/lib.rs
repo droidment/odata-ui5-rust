@@ -495,6 +495,7 @@ impl MockInspectionService {
                 criticality: 3,
                 quantitative: true,
                 required: true,
+                unplanned: false,
                 target: Some("25.000"),
                 lsl: Some("24.950"),
                 usl: Some("25.050"),
@@ -517,6 +518,7 @@ impl MockInspectionService {
                 criticality: 2,
                 quantitative: true,
                 required: true,
+                unplanned: false,
                 target: Some("4.500"),
                 lsl: Some("4.350"),
                 usl: Some("4.650"),
@@ -539,6 +541,7 @@ impl MockInspectionService {
                 criticality: 3,
                 quantitative: false,
                 required: true,
+                unplanned: false,
                 target: None,
                 lsl: None,
                 usl: None,
@@ -561,6 +564,7 @@ impl MockInspectionService {
                 criticality: 3,
                 quantitative: true,
                 required: true,
+                unplanned: false,
                 target: Some("420.000"),
                 lsl: Some("395.000"),
                 usl: Some("455.000"),
@@ -583,6 +587,7 @@ impl MockInspectionService {
                 criticality: 1,
                 quantitative: true,
                 required: false,
+                unplanned: false,
                 target: Some("0.020"),
                 lsl: Some("0.000"),
                 usl: Some("0.045"),
@@ -605,6 +610,7 @@ impl MockInspectionService {
                 criticality: 3,
                 quantitative: true,
                 required: true,
+                unplanned: false,
                 target: Some("58.000"),
                 lsl: Some("55.500"),
                 usl: Some("61.000"),
@@ -627,6 +633,7 @@ impl MockInspectionService {
                 criticality: 2,
                 quantitative: false,
                 required: false,
+                unplanned: false,
                 target: None,
                 lsl: None,
                 usl: None,
@@ -649,6 +656,7 @@ impl MockInspectionService {
                 criticality: 3,
                 quantitative: true,
                 required: true,
+                unplanned: false,
                 target: Some("12.000"),
                 lsl: Some("11.992"),
                 usl: Some("12.008"),
@@ -659,6 +667,29 @@ impl MockInspectionService {
                 sampling: Some("SMPL-SPC"),
                 valid_from: "2026-03-12",
                 notes: "IT5 tolerance grade; temperature stabilized.",
+                etag: "W/\"v1\"",
+            }),
+            make_mic(MicSeed {
+                plant: "1710",
+                id: "UNPL-VIB",
+                version: "000001",
+                text: "Ad-Hoc Spindle Vibration Check",
+                charc_type: "Quantitative",
+                status: "In Preparation",
+                criticality: 2,
+                quantitative: true,
+                required: false,
+                unplanned: true,
+                target: Some("1.200"),
+                lsl: Some("0.000"),
+                usl: Some("2.500"),
+                uom: Some("MM/S"),
+                decimals: Some(2),
+                method: Some("M-CMM-3D"),
+                selected_set: None,
+                sampling: Some("SMPL-100"),
+                valid_from: "2026-12-05",
+                notes: "Unplanned shop-floor check added during lot inspection.",
                 etag: "W/\"v1\"",
             }),
         ];
@@ -873,6 +904,7 @@ struct MicSeed<'a> {
     criticality: i64,
     quantitative: bool,
     required: bool,
+    unplanned: bool,
     target: Option<&'a str>,
     lsl: Option<&'a str>,
     usl: Option<&'a str>,
@@ -915,6 +947,7 @@ fn make_mic(s: MicSeed<'_>) -> EntityRecord {
         "IsRequiredCharacteristic".to_owned(),
         EdmValue::Bool(s.required),
     );
+    values.insert("IsUnplanned".to_owned(), EdmValue::Bool(s.unplanned));
     values.insert(
         "TargetValue".to_owned(),
         s.target
@@ -1064,6 +1097,6 @@ mod tests {
             .expect("new version action");
         assert_eq!(new_ver.get_str("MasterInspCharcVersion"), "000003");
         assert_eq!(new_ver.get_str("ReleaseStatus"), "In Preparation");
-        assert_eq!(svc.characteristics.len(), 9);
+        assert_eq!(svc.characteristics.len(), 10);
     }
 }

@@ -473,7 +473,7 @@ mod tests {
         );
 
         assert_eq!(main.list.selection_fields.len(), 4);
-        assert_eq!(main.list.columns.len(), 12);
+        assert_eq!(main.list.columns.len(), 13);
         assert_eq!(main.list.actions.len(), 2);
         assert_eq!(main.list.actions[0].short_name, "ReleaseCharacteristic");
         assert_eq!(main.list.actions[1].short_name, "CreateNewVersion");
