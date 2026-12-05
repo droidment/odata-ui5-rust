@@ -1,0 +1,5 @@
+2739b0acc4b3a61fdf0492fc4b095955fc5d9ccd3f7f1113ccc9f0a1095c41c7  fiori-generator.exe
+c319b42d78b0ef87d697e62d8a8ba16eb8b75e56ee812426c2ab2c3c3194181b  fiori-generator-cli.exe
+d192c48b4c5f71e807679c0efd57753d0eff54a0e993f131b0d428b52772b89e  custom-qm-worklist-demo.exe
+15b356ec7338eb7cb36babac68c0d179ebd3b4cc169bbdced2cc92b66ebc8d97  sample-custom-ui5-worklist.zip
+ac82355c7d23d148712ed4fbbbe534bbf6ea6a3d7eabf003ab85e40046194c01  fiori-generator-windows-x64.zip
