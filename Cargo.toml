@@ -5,6 +5,10 @@ members = [
     "crates/odata-ui-ir",
     "crates/odata-client",
     "crates/app",
+    "crates/ui5-ingest",
+    "crates/fiori-generator-core",
+    "crates/fiori-generator-cli",
+    "crates/fiori-generator-ui",
 ]
 
 [workspace.package]
@@ -18,6 +22,8 @@ repository = "https://github.com/droidment/odata-ui5-rust"
 odata-csdl = { path = "crates/odata-csdl" }
 odata-ui-ir = { path = "crates/odata-ui-ir" }
 odata-client = { path = "crates/odata-client" }
+ui5-ingest = { path = "crates/ui5-ingest" }
+fiori-generator-core = { path = "crates/fiori-generator-core" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
@@ -25,6 +31,8 @@ roxmltree = "0.21"
 urlencoding = "2.1"
 web-time = "1.1"
 log = "0.4"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+rfd = "0.18.0"
 egui = "0.38.0"
 eframe = "0.38.0"
 egui_extras = "0.38.0"

@@ -1,0 +1,19 @@
+[package]
+name = "fiori-generator-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Standalone SAP Fiori Horizon desktop GUI Wizard (.exe) for generating and compiling Rust Fiori apps"
+
+[[bin]]
+name = "fiori-generator"
+path = "src/main.rs"
+
+[dependencies]
+fiori-generator-core = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true }
+rfd = { workspace = true }
+env_logger = "0.11"

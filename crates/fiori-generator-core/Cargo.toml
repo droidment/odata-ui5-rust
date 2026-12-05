@@ -1,0 +1,17 @@
+[package]
+name = "fiori-generator-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core inspection, Google Gemini synthesis, strongly-typed Rust codegen, and .exe/.wasm builder for Rust Fiori Generator"
+
+[dependencies]
+odata-csdl = { workspace = true }
+odata-ui-ir = { workspace = true }
+ui5-ingest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "blocking", "json", "charset"] }

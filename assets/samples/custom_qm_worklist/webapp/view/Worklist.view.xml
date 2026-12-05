@@ -1,0 +1,80 @@
+<mvc:View
+    controllerName="cust.qm.lotworklist.controller.Worklist"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:f="sap.f"
+    xmlns:fb="sap.ui.comp.filterbar">
+  <f:DynamicPage id="worklistPage">
+    <f:title>
+      <f:DynamicPageTitle>
+        <f:heading>
+          <Title text="{i18n>appTitle}"/>
+        </f:heading>
+      </f:DynamicPageTitle>
+    </f:title>
+    <f:header>
+      <f:DynamicPageHeader>
+        <fb:FilterBar search=".onSearch">
+          <fb:filterGroupItems>
+            <fb:FilterGroupItem name="Plant" label="{i18n>filterPlant}">
+              <fb:control><Input value="{filter>/Plant}"/></fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="Material" label="{i18n>filterMaterial}">
+              <fb:control><Input value="{filter>/Material}"/></fb:control>
+            </fb:FilterGroupItem>
+            <fb:FilterGroupItem name="UsageDecisionStatus" label="{i18n>filterStatus}">
+              <fb:control><Input value="{filter>/UsageDecisionStatus}"/></fb:control>
+            </fb:FilterGroupItem>
+          </fb:filterGroupItems>
+        </fb:FilterBar>
+      </f:DynamicPageHeader>
+    </f:header>
+    <f:content>
+      <Table id="lotsTable" items="{/InspectionLots}">
+        <headerToolbar>
+          <OverflowToolbar>
+            <Title text="{i18n>worklistTableTitle}"/>
+            <ToolbarSpacer/>
+            <Button
+                id="btnApprove"
+                text="{i18n>btnUsageDecision}"
+                press=".onApproveLot"
+                visible="{= ${UsageDecisionStatus} !== 'Approved' }"/>
+            <Button
+                id="btnBlock"
+                text="{i18n>btnBlockStock}"
+                press=".onBlockStock"
+                visible="{= ${UsageDecisionStatus} !== 'Blocked' }"/>
+            <Button
+                id="btnEscalate"
+                text="{i18n>btnEscalate}"
+                press=".onEscalate"
+                visible="{= ${DefectCount} > 0 }"/>
+          </OverflowToolbar>
+        </headerToolbar>
+        <columns>
+          <Column><Text text="Inspection Lot"/></Column>
+          <Column><Text text="Plant"/></Column>
+          <Column><Text text="Material"/></Column>
+          <Column><Text text="Batch"/></Column>
+          <Column><Text text="Lot Quantity"/></Column>
+          <Column><Text text="Open Defects"/></Column>
+          <Column><Text text="Usage Decision"/></Column>
+        </columns>
+        <items>
+          <ColumnListItem type="Navigation" press=".onPress">
+            <cells>
+              <ObjectIdentifier title="{InspectionLot}"/>
+              <Text text="{Plant}"/>
+              <Text text="{Material}"/>
+              <Text text="{Batch}"/>
+              <ObjectNumber number="{LotQuantity}" unit="{Unit}"/>
+              <ObjectNumber number="{DefectCount}"/>
+              <ObjectStatus text="{UsageDecisionStatus}"/>
+            </cells>
+          </ColumnListItem>
+        </items>
+      </Table>
+    </f:content>
+  </f:DynamicPage>
+</mvc:View>

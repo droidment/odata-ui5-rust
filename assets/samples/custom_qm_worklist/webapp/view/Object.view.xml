@@ -1,0 +1,56 @@
+<mvc:View
+    controllerName="cust.qm.lotworklist.controller.Object"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:uxap="sap.uxap"
+    xmlns:layout="sap.ui.layout.form">
+  <uxap:ObjectPageLayout id="objectPageLayout">
+    <uxap:headerTitle>
+      <uxap:ObjectPageDynamicHeaderTitle>
+        <uxap:expandedHeading>
+          <Title text="{Material}"/>
+        </uxap:expandedHeading>
+        <uxap:snappedHeading>
+          <Title text="{InspectionLot}"/>
+        </uxap:snappedHeading>
+      </uxap:ObjectPageDynamicHeaderTitle>
+    </uxap:headerTitle>
+    <uxap:sections>
+      <uxap:ObjectPageSection title="{i18n>sectionOverview}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <layout:SimpleForm>
+              <Label text="Inspection Lot"/><Text text="{InspectionLot}"/>
+              <Label text="Plant"/><Text text="{Plant}"/>
+              <Label text="Material"/><Text text="{Material}"/>
+              <Label text="Batch"/><Text text="{Batch}"/>
+              <Label text="Usage Decision"/><Text text="{UsageDecisionStatus}"/>
+              <Label text="Urgent Lot"/><Text text="{IsUrgent}"/>
+            </layout:SimpleForm>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+      <uxap:ObjectPageSection title="{i18n>sectionQuantities}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <layout:SimpleForm>
+              <Label text="Lot Quantity"/><Text text="{LotQuantity}"/>
+              <Label text="Unit"/><Text text="{Unit}"/>
+              <Label text="Open Defects"/><Text text="{DefectCount}"/>
+              <Label text="Inspection Start"/><Text text="{InspectionStartDate}"/>
+            </layout:SimpleForm>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+      <uxap:ObjectPageSection title="{i18n>sectionNotes}">
+        <uxap:subSections>
+          <uxap:ObjectPageSubSection>
+            <layout:SimpleForm>
+              <Label text="Disposition Notes"/><Text text="{QualityNotes}"/>
+            </layout:SimpleForm>
+          </uxap:ObjectPageSubSection>
+        </uxap:subSections>
+      </uxap:ObjectPageSection>
+    </uxap:sections>
+  </uxap:ObjectPageLayout>
+</mvc:View>

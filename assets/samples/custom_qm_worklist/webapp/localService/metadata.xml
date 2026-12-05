@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="1.0"
+    xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx"
+    xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata"
+    xmlns:sap="http://www.sap.com/Protocols/SAPData">
+  <edmx:DataServices m:DataServiceVersion="2.0">
+    <Schema Namespace="ZQM_LOT_WORKLIST_SRV" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+
+      <EntityType Name="InspectionLot">
+        <Key>
+          <PropertyRef Name="InspectionLot"/>
+        </Key>
+        <Property Name="InspectionLot" Type="Edm.String" Nullable="false" MaxLength="12" sap:label="Inspection Lot"/>
+        <Property Name="Plant" Type="Edm.String" Nullable="false" MaxLength="4" sap:label="Plant"/>
+        <Property Name="Material" Type="Edm.String" Nullable="false" MaxLength="18" sap:label="Material"/>
+        <Property Name="Batch" Type="Edm.String" Nullable="true" MaxLength="10" sap:label="Batch"/>
+        <Property Name="LotQuantity" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="false" sap:label="Lot Quantity"/>
+        <Property Name="Unit" Type="Edm.String" Nullable="false" MaxLength="6" sap:label="Unit"/>
+        <Property Name="DefectCount" Type="Edm.Int32" Nullable="false" sap:label="Open Defects"/>
+        <Property Name="UsageDecisionStatus" Type="Edm.String" Nullable="false" MaxLength="20" sap:label="Usage Decision"/>
+        <Property Name="StatusCriticality" Type="Edm.Int32" Nullable="false" sap:label="Status Criticality"/>
+        <Property Name="IsUrgent" Type="Edm.Boolean" Nullable="false" sap:label="Urgent Lot"/>
+        <Property Name="InspectionStartDate" Type="Edm.DateTime" Nullable="false" sap:label="Inspection Start"/>
+        <Property Name="QualityNotes" Type="Edm.String" Nullable="true" MaxLength="255" sap:label="Disposition Notes"/>
+      </EntityType>
+
+      <EntityType Name="PlantVH">
+        <Key>
+          <PropertyRef Name="Plant"/>
+        </Key>
+        <Property Name="Plant" Type="Edm.String" Nullable="false" MaxLength="4" sap:label="Plant"/>
+        <Property Name="PlantName" Type="Edm.String" Nullable="false" MaxLength="40" sap:label="Plant Name"/>
+        <Property Name="Country" Type="Edm.String" Nullable="false" MaxLength="3" sap:label="Country"/>
+      </EntityType>
+
+      <EntityContainer Name="ZQM_LOT_WORKLIST_SRV_Entities" m:IsDefaultEntityContainer="true">
+        <EntitySet Name="InspectionLots" EntityType="ZQM_LOT_WORKLIST_SRV.InspectionLot"/>
+        <EntitySet Name="PlantVHSet" EntityType="ZQM_LOT_WORKLIST_SRV.PlantVH"/>
+        <FunctionImport Name="ApproveUsageDecision" ReturnType="ZQM_LOT_WORKLIST_SRV.InspectionLot" EntitySet="InspectionLots" m:HttpMethod="POST" sap:action-for="ZQM_LOT_WORKLIST_SRV.InspectionLot"/>
+        <FunctionImport Name="BlockLotStock" ReturnType="ZQM_LOT_WORKLIST_SRV.InspectionLot" EntitySet="InspectionLots" m:HttpMethod="POST" sap:action-for="ZQM_LOT_WORKLIST_SRV.InspectionLot"/>
+      </EntityContainer>
+
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

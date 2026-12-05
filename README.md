@@ -1,42 +1,60 @@
 # odata-ui5-rust
 
-Porting SAP UI5 / Fiori Elements OData apps to a native Rust desktop (Windows/Linux) and WebAssembly UI.
+Rust SAP Fiori Generator & Runtime — convert SAP Fiori Apps Library apps or custom SAPUI5 `.zip` / `webapp/` projects into strongly-typed, single-binary **Windows Native (`.exe`)** and **WebAssembly (`wasm32-unknown-unknown`)** applications with live runtime layout and rule adaptation.
 
 ## Overview
 
-`odata-ui5-rust` is a metadata- and annotation-driven OData client in pure Rust. Instead of hardcoding screens per service, it compiles OData V4 `$metadata` (CSDL) and SAP Fiori vocabulary annotations (`UI.*`, `Common.*`) into an intermediate UI blueprint (`AppBlueprint`) and renders dynamic List Reports, Object Pages, Filter Bars, Value Helps, and bound actions at runtime via `egui`/`eframe` — compiling from a single codebase to both **Windows Native (`.exe`)** and **WebAssembly (`wasm32-unknown-unknown`)**.
+`odata-ui5-rust` pairs a standalone **Rust Fiori Generator** (`fiori-generator` desktop GUI Wizard and `fiori-generator-cli`) with a metadata-, annotation-, and SAPUI5-view-driven code generator & UI framework:
+
+1. **Ingest & Inspect**: Pass a SAP Fiori Apps Library ID/URL (e.g. `F2358`, `F3074A`, `F0842A`, or URL) or a custom SAPUI5 `.zip` / `webapp/` folder.
+2. **Artifact Checklist & Prompting**: Automatically detects and prompts for any missing artifacts (`$metadata` XML, external `annotations.xml`, `manifest.json`, XML views, controllers, `i18n.properties`, SAP OData URL, and mock seed JSON).
+3. **Optional Google Gemini API (`GEMINI_API_KEY`)**: Uses Gemini (via `x-goog-api-key` HTTP header, never embedded in generated binaries) to synthesize missing `$metadata` XML or translate JS controller logic into typed button visibility & data-action rules, with deterministic offline defaults when no key is supplied.
+4. **Strongly-Typed Codegen & Single-Binary Compilation**: Emits a self-contained Rust crate (`FieldId`, `ActionId`, typed `<Entity>Row` structs) and compiles both a single Windows `.exe` (`x86_64-pc-windows-gnu` or native Windows) and a WebAssembly bundle (`trunk`).
+5. **On-the-Fly Live Adaptation**: Every generated app includes **`⚙ Columns`** (add/remove/reorder/resize widths), **`⚙ Adapt Filters`**, **`⚙ Rules & Actions`** (`Hide When` button rules & `WHEN ... -> THEN ...` data-driven action rules), **`💾 Variant JSON`** hot-export/import, and automatic `eframe::Storage` persistence.
 
 ## Crate Layout
 
-- `crates/odata-csdl` — EDMX/CSDL XML parser, schema/vocabulary alias resolver, and `AnnotationExpr` AST.
+- `crates/odata-csdl` — OData V2 & V4 EDMX/CSDL XML parser (`sap:label`, `<FunctionImport>`, `sap:action-for`, `UI.*` / `Common.*` annotations).
 - `crates/odata-ui-ir` — Compiles CSDL + annotations + fallback heuristics into `AppBlueprint`, `EntityAppSpec`, `ListSpec`, `ObjectSpec`, `FacetSpec`, `FieldSpec`, `ValueHelpSpec`, and `ActionSpec`.
-- `crates/odata-client` — Cross-platform async OData V4 HTTP/JSON client (`reqwest` native TLS on Windows/Linux and browser `fetch` on WASM), typed `EdmValue` codec, `ODataQuery` builder, and a seeded offline `MockInspectionService` modeling SAP Fiori app **Manage Master Inspection Characteristics (F2358)**.
-- `crates/app` (`odata-ui5-app`) — SAP Fiori Horizon Light/Dark dynamic renderer with dual Windows/Desktop Native and `trunk` WebAssembly entrypoints.
-- `assets/metadata/inspection_characteristics_metadata.xml` — Sample SAP QM F2358 OData V4 `$metadata` document with `UI.HeaderInfo`, `UI.SelectionFields`, `UI.LineItem`, `UI.Facets`, `UI.FieldGroup`, `Common.ValueList`, and bound actions.
+- `crates/odata-client` — Cross-platform OData HTTP/JSON client and seeded offline `MockInspectionService`.
+- `crates/app` (`odata-ui5-app`) — Built-in SAP Fiori Horizon F2358 Inspection Characteristics app (Windows `.exe` + WASM).
+- `crates/ui5-ingest` — SAPUI5 `.zip` / folder parser for `manifest.json`, `i18n*.properties`, `*.view.xml` / `*.fragment.xml` (including `{= ${Prop} op val }` expressions), and `*.controller.js`.
+- `crates/fiori-generator-core` — Catalog templates, artifact inspector, Google Gemini integration, strongly-typed Rust app generator, and `cargo` / `trunk` builder.
+- `crates/fiori-generator-cli` — CLI frontend (`inspect`, `export-sample-zip`, `generate`).
+- `crates/fiori-generator-ui` (`fiori-generator`) — Standalone SAP Fiori Horizon 4-step desktop GUI Wizard (`.exe`).
+- `assets/samples/custom_qm_worklist/` — Sample custom OData V2 SAPUI5 Worklist / Object Page app.
 
 ## Building & Running
 
-### Run Desktop Native (Linux / Windows)
+### Launch the Rust Fiori Generator GUI Wizard
 ```bash
-cargo run -p odata-ui5-app
+cargo run -p fiori-generator-ui --bin fiori-generator
 ```
 
-### Cross-Compile Windows Native `.exe` (from Linux)
+### Generate & Compile via CLI
 ```bash
-cargo build -p odata-ui5-app --target x86_64-pc-windows-gnu
+# Export the built-in custom SAPUI5 sample .zip
+cargo run -p fiori-generator-cli -- export-sample-zip /tmp/custom_qm_worklist.zip
+
+# Inspect missing/present artifacts
+cargo run -p fiori-generator-cli -- inspect --zip /tmp/custom_qm_worklist.zip
+
+# Generate & compile standalone Windows .exe + WASM bundle
+cargo run -p fiori-generator-cli -- generate \
+  --zip /tmp/custom_qm_worklist.zip \
+  --out /tmp/generated-qm-app \
+  --exe --wasm --release --non-interactive
 ```
 
-### Build & Serve WebAssembly (Browser)
+### Cross-Compile Standalone Generator Windows `.exe`s (from Linux)
 ```bash
-cd crates/app
-trunk serve --port 8080
-# Or produce a static dist/ bundle:
-trunk build --release
+cargo build --release -p fiori-generator-ui -p fiori-generator-cli --target x86_64-pc-windows-gnu
 ```
 
 ### Run Workspace Tests & Checks
 ```bash
+cargo fmt --all -- --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
+cargo clippy -p odata-csdl -p odata-ui-ir -p odata-client -p odata-ui5-app --target wasm32-unknown-unknown -- -D warnings
 ```

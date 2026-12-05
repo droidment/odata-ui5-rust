@@ -40,13 +40,13 @@ impl EdmType {
     /// Parses a CSDL `Type` attribute string (e.g. `Edm.String`, `Edm.Decimal`).
     pub fn parse(raw: &str) -> Self {
         match raw.trim() {
-            "Edm.String" => Self::String,
+            "Edm.String" | "Edm.Time" => Self::String,
             "Edm.Boolean" => Self::Boolean,
             "Edm.Int16" | "Edm.Int32" | "Edm.Byte" | "Edm.SByte" => Self::Int32,
             "Edm.Int64" => Self::Int64,
             "Edm.Decimal" => Self::Decimal,
-            "Edm.Double" | "Edm.Single" => Self::Double,
-            "Edm.Date" => Self::Date,
+            "Edm.Double" | "Edm.Single" | "Edm.Float" => Self::Double,
+            "Edm.Date" | "Edm.DateTime" => Self::Date,
             "Edm.DateTimeOffset" => Self::DateTimeOffset,
             "Edm.Guid" => Self::Guid,
             "Edm.Binary" => Self::Binary,
@@ -285,6 +285,7 @@ impl CsdlDocument {
         let mut actions = Vec::new();
         let mut entity_sets = Vec::new();
         let mut annotations: BTreeMap<String, AnnotationTarget> = BTreeMap::new();
+        let mut synthesized_labels: Vec<(String, String)> = Vec::new();
 
         for schema in schemas {
             let ns = schema.attribute("Namespace").unwrap_or_default();
@@ -292,31 +293,39 @@ impl CsdlDocument {
             for node in schema.children().filter(|n| n.is_element()) {
                 match node.tag_name().name() {
                     "EntityType" => {
-                        entity_types.push(parse_entity_type(node, ns, &aliases)?);
+                        let (et, labels) = parse_entity_type(node, ns, &aliases)?;
+                        entity_types.push(et);
+                        synthesized_labels.extend(labels);
                     }
                     "Action" => {
                         actions.push(parse_action(node, ns, &aliases)?);
                     }
                     "EntityContainer" => {
                         for item in node.children().filter(|n| n.is_element()) {
-                            if item.tag_name().name() == "EntitySet" {
-                                let name = item
-                                    .attribute("Name")
-                                    .ok_or(CsdlError::MissingAttribute {
-                                        element: "EntitySet",
-                                        attr: "Name",
-                                    })?
-                                    .to_owned();
-                                let raw_type = item.attribute("EntityType").ok_or(
-                                    CsdlError::MissingAttribute {
-                                        element: "EntitySet",
-                                        attr: "EntityType",
-                                    },
-                                )?;
-                                entity_sets.push(EntitySet {
-                                    name,
-                                    entity_type: normalize_with_aliases(raw_type, &aliases),
-                                });
+                            match item.tag_name().name() {
+                                "EntitySet" => {
+                                    let name = item
+                                        .attribute("Name")
+                                        .ok_or(CsdlError::MissingAttribute {
+                                            element: "EntitySet",
+                                            attr: "Name",
+                                        })?
+                                        .to_owned();
+                                    let raw_type = item.attribute("EntityType").ok_or(
+                                        CsdlError::MissingAttribute {
+                                            element: "EntitySet",
+                                            attr: "EntityType",
+                                        },
+                                    )?;
+                                    entity_sets.push(EntitySet {
+                                        name,
+                                        entity_type: normalize_with_aliases(raw_type, &aliases),
+                                    });
+                                }
+                                "FunctionImport" => {
+                                    actions.push(parse_function_import(item, ns, &aliases)?);
+                                }
+                                _ => {}
                             }
                         }
                     }
@@ -346,6 +355,27 @@ impl CsdlDocument {
                     }
                     _ => {}
                 }
+            }
+        }
+
+        let common_label_term = normalize_with_aliases("Common.Label", &aliases);
+        for (target, label_text) in synthesized_labels {
+            let entry = annotations
+                .entry(target.clone())
+                .or_insert_with(|| AnnotationTarget {
+                    target,
+                    annotations: Vec::new(),
+                });
+            let has_label = entry
+                .annotations
+                .iter()
+                .any(|a| normalize_with_aliases(&a.term, &aliases) == common_label_term);
+            if !has_label {
+                entry.annotations.push(Annotation {
+                    term: common_label_term.clone(),
+                    qualifier: None,
+                    expr: AnnotationExpr::String(label_text),
+                });
             }
         }
 
@@ -442,7 +472,7 @@ fn parse_entity_type(
     node: Node<'_, '_>,
     namespace: &str,
     aliases: &BTreeMap<String, String>,
-) -> Result<EntityType, CsdlError> {
+) -> Result<(EntityType, Vec<(String, String)>), CsdlError> {
     let name = node
         .attribute("Name")
         .ok_or(CsdlError::MissingAttribute {
@@ -454,6 +484,7 @@ fn parse_entity_type(
     let mut keys = Vec::new();
     let mut properties = Vec::new();
     let mut navigation_properties = Vec::new();
+    let mut sap_labels = Vec::new();
 
     for child in node.children().filter(|n| n.is_element()) {
         match child.tag_name().name() {
@@ -485,6 +516,14 @@ fn parse_entity_type(
                 let max_length = child.attribute("MaxLength").and_then(|v| v.parse().ok());
                 let precision = child.attribute("Precision").and_then(|v| v.parse().ok());
                 let scale = child.attribute("Scale").and_then(|v| v.parse().ok());
+                if let Some(sap_label) = child
+                    .attributes()
+                    .find(|a| a.name() == "label")
+                    .map(|a| a.value().trim())
+                    .filter(|s| !s.is_empty())
+                {
+                    sap_labels.push((format!("{full_name}/{prop_name}"), sap_label.to_owned()));
+                }
                 properties.push(Property {
                     name: prop_name,
                     edm_type: EdmType::parse(raw_type),
@@ -516,13 +555,16 @@ fn parse_entity_type(
         }
     }
 
-    Ok(EntityType {
-        name,
-        full_name,
-        keys,
-        properties,
-        navigation_properties,
-    })
+    Ok((
+        EntityType {
+            name,
+            full_name,
+            keys,
+            properties,
+            navigation_properties,
+        },
+        sap_labels,
+    ))
 }
 
 fn parse_action(
@@ -574,6 +616,74 @@ fn parse_action(
             _ => {}
         }
     }
+
+    Ok(Action {
+        name,
+        full_name,
+        is_bound,
+        parameters,
+        return_type,
+    })
+}
+
+fn parse_function_import(
+    node: Node<'_, '_>,
+    namespace: &str,
+    aliases: &BTreeMap<String, String>,
+) -> Result<Action, CsdlError> {
+    let name = node
+        .attribute("Name")
+        .ok_or(CsdlError::MissingAttribute {
+            element: "FunctionImport",
+            attr: "Name",
+        })?
+        .to_owned();
+    let full_name = format!("{namespace}.{name}");
+
+    let mut is_bound = false;
+    let mut parameters = Vec::new();
+    if let Some(target_type) = node
+        .attributes()
+        .find(|a| a.name() == "action-for")
+        .map(|a| normalize_with_aliases(a.value(), aliases))
+    {
+        is_bound = true;
+        parameters.push(ActionParameter {
+            name: "in".to_owned(),
+            type_name: target_type,
+            nullable: false,
+        });
+    }
+
+    for param in node
+        .children()
+        .filter(|n| n.is_element() && n.tag_name().name() == "Parameter")
+    {
+        let p_name = param
+            .attribute("Name")
+            .ok_or(CsdlError::MissingAttribute {
+                element: "Parameter",
+                attr: "Name",
+            })?
+            .to_owned();
+        let p_type = param.attribute("Type").ok_or(CsdlError::MissingAttribute {
+            element: "Parameter",
+            attr: "Type",
+        })?;
+        let nullable = param
+            .attribute("Nullable")
+            .map(|v| v != "false")
+            .unwrap_or(true);
+        parameters.push(ActionParameter {
+            name: p_name,
+            type_name: normalize_with_aliases(p_type, aliases),
+            nullable,
+        });
+    }
+
+    let return_type = node
+        .attribute("ReturnType")
+        .map(|r| normalize_with_aliases(r, aliases));
 
     Ok(Action {
         name,
@@ -754,5 +864,46 @@ mod tests {
             .expect("UI.LineItem resolved via full namespace or alias");
         let items = line_item.expr.as_collection().expect("LineItem collection");
         assert_eq!(items.len(), 15);
+    }
+
+    #[test]
+    fn parses_odata_v2_sap_attributes_and_function_imports() {
+        let v2_xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx"
+    xmlns:sap="http://www.sap.com/Protocols/SAPData">
+  <edmx:DataServices m:DataServiceVersion="2.0" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
+    <Schema Namespace="ZQM_LOT_WORKLIST_SRV" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+      <EntityType Name="InspectionLot">
+        <Key><PropertyRef Name="InspectionLot"/></Key>
+        <Property Name="InspectionLot" Type="Edm.String" Nullable="false" MaxLength="12" sap:label="Inspection Lot"/>
+        <Property Name="InspectionStartDate" Type="Edm.DateTime" Nullable="true" sap:label="Start Date"/>
+      </EntityType>
+      <EntityContainer Name="ZQM_LOT_WORKLIST_SRV_Entities" m:IsDefaultEntityContainer="true">
+        <EntitySet Name="InspectionLots" EntityType="ZQM_LOT_WORKLIST_SRV.InspectionLot"/>
+        <FunctionImport Name="ApproveUsageDecision" ReturnType="ZQM_LOT_WORKLIST_SRV.InspectionLot" EntitySet="InspectionLots" m:HttpMethod="POST" sap:action-for="ZQM_LOT_WORKLIST_SRV.InspectionLot"/>
+      </EntityContainer>
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>"#;
+        let csdl = CsdlDocument::parse_edmx(v2_xml).expect("V2 EDMX parses");
+        assert_eq!(csdl.edmx_version, "1.0");
+        let lot = csdl
+            .entity_type("ZQM_LOT_WORKLIST_SRV.InspectionLot")
+            .expect("InspectionLot entity type");
+        assert_eq!(
+            lot.property("InspectionStartDate").unwrap().edm_type,
+            EdmType::Date
+        );
+        let label = csdl
+            .find_annotation(
+                "ZQM_LOT_WORKLIST_SRV.InspectionLot/InspectionLot",
+                "Common.Label",
+                None,
+            )
+            .expect("synthesized sap:label");
+        assert_eq!(label.expr.as_str(), Some("Inspection Lot"));
+        let bound = csdl.bound_actions_for(&lot.full_name);
+        assert_eq!(bound.len(), 1);
+        assert_eq!(bound[0].name, "ApproveUsageDecision");
     }
 }
