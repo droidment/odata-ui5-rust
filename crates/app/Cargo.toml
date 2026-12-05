@@ -1,0 +1,36 @@
+[package]
+name = "odata-ui5-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "SAP Fiori Horizon dynamic OData desktop (Windows/Linux) and WebAssembly UI"
+
+[lib]
+name = "odata_ui5_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "odata-ui5-app"
+path = "src/main.rs"
+
+[dependencies]
+odata-csdl = { workspace = true }
+odata-ui-ir = { workspace = true }
+odata-client = { workspace = true }
+egui = { workspace = true }
+eframe = { workspace = true }
+egui_extras = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+web-time = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger = "0.11"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
