@@ -1,0 +1,12 @@
+[package]
+name = "odata-ui-ir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Compiles OData CSDL + SAP Fiori annotations into a UI-framework-agnostic Intermediate Representation"
+
+[dependencies]
+odata-csdl = { workspace = true }
+serde = { workspace = true }

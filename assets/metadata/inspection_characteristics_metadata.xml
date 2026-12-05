@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
+    <edmx:Include Namespace="Org.OData.Core.V1" Alias="Core"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/UI.xml">
+    <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="UI"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema Namespace="com.sap.gateway.srvd.qm.inspcharacteristic.v0001" Alias="SAP" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+
+      <EntityType Name="MasterInspCharacteristicType">
+        <Key>
+          <PropertyRef Name="Plant"/>
+          <PropertyRef Name="MasterInspCharacteristic"/>
+          <PropertyRef Name="MasterInspCharcVersion"/>
+        </Key>
+        <Property Name="Plant" Type="Edm.String" MaxLength="4" Nullable="false"/>
+        <Property Name="MasterInspCharacteristic" Type="Edm.String" MaxLength="8" Nullable="false"/>
+        <Property Name="MasterInspCharcVersion" Type="Edm.String" MaxLength="6" Nullable="false"/>
+        <Property Name="InspCharacteristicText" Type="Edm.String" MaxLength="40" Nullable="false"/>
+        <Property Name="CharcType" Type="Edm.String" MaxLength="15" Nullable="false"/>
+        <Property Name="ReleaseStatus" Type="Edm.String" MaxLength="15" Nullable="false"/>
+        <Property Name="StatusCriticality" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="IsQuantitative" Type="Edm.Boolean" Nullable="false"/>
+        <Property Name="IsRequiredCharacteristic" Type="Edm.Boolean" Nullable="false"/>
+        <Property Name="TargetValue" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
+        <Property Name="LowerSpecificationLimit" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
+        <Property Name="UpperSpecificationLimit" Type="Edm.Decimal" Precision="13" Scale="3" Nullable="true"/>
+        <Property Name="UnitOfMeasure" Type="Edm.String" MaxLength="6" Nullable="true"/>
+        <Property Name="DecimalPlaces" Type="Edm.Int32" Nullable="true"/>
+        <Property Name="InspectionMethod" Type="Edm.String" MaxLength="12" Nullable="true"/>
+        <Property Name="SelectedSet" Type="Edm.String" MaxLength="12" Nullable="true"/>
+        <Property Name="SamplingProcedure" Type="Edm.String" MaxLength="12" Nullable="true"/>
+        <Property Name="ValidFrom" Type="Edm.Date" Nullable="false"/>
+        <Property Name="InspectorNotes" Type="Edm.String" MaxLength="255" Nullable="true"/>
+      </EntityType>
+
+      <EntityType Name="PlantValueHelpType">
+        <Key>
+          <PropertyRef Name="Plant"/>
+        </Key>
+        <Property Name="Plant" Type="Edm.String" MaxLength="4" Nullable="false"/>
+        <Property Name="PlantName" Type="Edm.String" MaxLength="40" Nullable="false"/>
+        <Property Name="Country" Type="Edm.String" MaxLength="3" Nullable="false"/>
+      </EntityType>
+
+      <EntityType Name="InspectionMethodHelpType">
+        <Key>
+          <PropertyRef Name="InspectionMethod"/>
+        </Key>
+        <Property Name="InspectionMethod" Type="Edm.String" MaxLength="12" Nullable="false"/>
+        <Property Name="MethodText" Type="Edm.String" MaxLength="40" Nullable="false"/>
+        <Property Name="InstrumentCategory" Type="Edm.String" MaxLength="30" Nullable="false"/>
+      </EntityType>
+
+      <Action Name="ReleaseCharacteristic" IsBound="true">
+        <Parameter Name="in" Type="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType" Nullable="false"/>
+        <ReturnType Type="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType"/>
+      </Action>
+
+      <Action Name="CreateNewVersion" IsBound="true">
+        <Parameter Name="in" Type="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType" Nullable="false"/>
+        <ReturnType Type="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType"/>
+      </Action>
+
+      <EntityContainer Name="Container">
+        <EntitySet Name="MasterInspCharacteristics" EntityType="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType"/>
+        <EntitySet Name="PlantValueHelp" EntityType="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.PlantValueHelpType"/>
+        <EntitySet Name="InspectionMethodHelp" EntityType="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.InspectionMethodHelpType"/>
+      </EntityContainer>
+
+      <!-- Property Labels & Value Helps on MasterInspCharacteristicType -->
+      <Annotations Target="SAP.MasterInspCharacteristicType/Plant">
+        <Annotation Term="Common.Label" String="Plant"/>
+        <Annotation Term="Common.ValueList">
+          <Record Type="Common.ValueListType">
+            <PropertyValue Property="Label" String="Plant"/>
+            <PropertyValue Property="CollectionPath" String="PlantValueHelp"/>
+            <PropertyValue Property="Parameters">
+              <Collection>
+                <Record Type="Common.ValueListParameterInOut">
+                  <PropertyValue Property="LocalDataProperty" PropertyPath="Plant"/>
+                  <PropertyValue Property="ValueListProperty" String="Plant"/>
+                </Record>
+                <Record Type="Common.ValueListParameterDisplayOnly">
+                  <PropertyValue Property="ValueListProperty" String="PlantName"/>
+                </Record>
+                <Record Type="Common.ValueListParameterDisplayOnly">
+                  <PropertyValue Property="ValueListProperty" String="Country"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+
+      <Annotations Target="SAP.MasterInspCharacteristicType/MasterInspCharacteristic">
+        <Annotation Term="Common.Label" String="Characteristic"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/MasterInspCharcVersion">
+        <Annotation Term="Common.Label" String="Version"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/InspCharacteristicText">
+        <Annotation Term="Common.Label" String="Short Text"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/CharcType">
+        <Annotation Term="Common.Label" String="Type"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/ReleaseStatus">
+        <Annotation Term="Common.Label" String="Release Status"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/StatusCriticality">
+        <Annotation Term="Common.Label" String="Status Criticality"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/IsQuantitative">
+        <Annotation Term="Common.Label" String="Quantitative"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/IsRequiredCharacteristic">
+        <Annotation Term="Common.Label" String="Required Characteristic"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/TargetValue">
+        <Annotation Term="Common.Label" String="Target Value"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/LowerSpecificationLimit">
+        <Annotation Term="Common.Label" String="Lower Spec Limit (LSL)"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/UpperSpecificationLimit">
+        <Annotation Term="Common.Label" String="Upper Spec Limit (USL)"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/UnitOfMeasure">
+        <Annotation Term="Common.Label" String="Unit"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/DecimalPlaces">
+        <Annotation Term="Common.Label" String="Decimal Places"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/InspectionMethod">
+        <Annotation Term="Common.Label" String="Inspection Method"/>
+        <Annotation Term="Common.ValueList">
+          <Record Type="Common.ValueListType">
+            <PropertyValue Property="Label" String="Inspection Method"/>
+            <PropertyValue Property="CollectionPath" String="InspectionMethodHelp"/>
+            <PropertyValue Property="Parameters">
+              <Collection>
+                <Record Type="Common.ValueListParameterInOut">
+                  <PropertyValue Property="LocalDataProperty" PropertyPath="InspectionMethod"/>
+                  <PropertyValue Property="ValueListProperty" String="InspectionMethod"/>
+                </Record>
+                <Record Type="Common.ValueListParameterDisplayOnly">
+                  <PropertyValue Property="ValueListProperty" String="MethodText"/>
+                </Record>
+                <Record Type="Common.ValueListParameterDisplayOnly">
+                  <PropertyValue Property="ValueListProperty" String="InstrumentCategory"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/SelectedSet">
+        <Annotation Term="Common.Label" String="Selected Set"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/SamplingProcedure">
+        <Annotation Term="Common.Label" String="Sampling Procedure"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/ValidFrom">
+        <Annotation Term="Common.Label" String="Valid From"/>
+      </Annotations>
+      <Annotations Target="SAP.MasterInspCharacteristicType/InspectorNotes">
+        <Annotation Term="Common.Label" String="Procedure Notes"/>
+      </Annotations>
+
+      <!-- Value Help Entity Labels -->
+      <Annotations Target="SAP.PlantValueHelpType/Plant">
+        <Annotation Term="Common.Label" String="Plant"/>
+      </Annotations>
+      <Annotations Target="SAP.PlantValueHelpType/PlantName">
+        <Annotation Term="Common.Label" String="Plant Name"/>
+      </Annotations>
+      <Annotations Target="SAP.PlantValueHelpType/Country">
+        <Annotation Term="Common.Label" String="Country"/>
+      </Annotations>
+      <Annotations Target="SAP.InspectionMethodHelpType/InspectionMethod">
+        <Annotation Term="Common.Label" String="Inspection Method"/>
+      </Annotations>
+      <Annotations Target="SAP.InspectionMethodHelpType/MethodText">
+        <Annotation Term="Common.Label" String="Description"/>
+      </Annotations>
+      <Annotations Target="SAP.InspectionMethodHelpType/InstrumentCategory">
+        <Annotation Term="Common.Label" String="Instrument Category"/>
+      </Annotations>
+
+      <!-- EntityType-level Fiori UI Annotations -->
+      <Annotations Target="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.MasterInspCharacteristicType">
+        <Annotation Term="UI.HeaderInfo">
+          <Record Type="UI.HeaderInfoType">
+            <PropertyValue Property="TypeName" String="Master Inspection Characteristic"/>
+            <PropertyValue Property="TypeNamePlural" String="Master Inspection Characteristics"/>
+            <PropertyValue Property="Title">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="InspCharacteristicText"/>
+              </Record>
+            </PropertyValue>
+            <PropertyValue Property="Description">
+              <Record Type="UI.DataField">
+                <PropertyValue Property="Value" Path="MasterInspCharacteristic"/>
+              </Record>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+
+        <Annotation Term="UI.SelectionFields">
+          <Collection>
+            <PropertyPath>Plant</PropertyPath>
+            <PropertyPath>CharcType</PropertyPath>
+            <PropertyPath>ReleaseStatus</PropertyPath>
+            <PropertyPath>InspectionMethod</PropertyPath>
+          </Collection>
+        </Annotation>
+
+        <Annotation Term="UI.LineItem">
+          <Collection>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Plant"/>
+              <PropertyValue Property="Value" Path="Plant"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Characteristic"/>
+              <PropertyValue Property="Value" Path="MasterInspCharacteristic"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Version"/>
+              <PropertyValue Property="Value" Path="MasterInspCharcVersion"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Short Text"/>
+              <PropertyValue Property="Value" Path="InspCharacteristicText"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Type"/>
+              <PropertyValue Property="Value" Path="CharcType"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Release Status"/>
+              <PropertyValue Property="Value" Path="ReleaseStatus"/>
+              <PropertyValue Property="Criticality" Path="StatusCriticality"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Target"/>
+              <PropertyValue Property="Value" Path="TargetValue"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="LSL"/>
+              <PropertyValue Property="Value" Path="LowerSpecificationLimit"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="USL"/>
+              <PropertyValue Property="Value" Path="UpperSpecificationLimit"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="UoM"/>
+              <PropertyValue Property="Value" Path="UnitOfMeasure"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Method"/>
+              <PropertyValue Property="Value" Path="InspectionMethod"/>
+            </Record>
+            <Record Type="UI.DataField">
+              <PropertyValue Property="Label" String="Valid From"/>
+              <PropertyValue Property="Value" Path="ValidFrom"/>
+            </Record>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Label" String="Release"/>
+              <PropertyValue Property="Action" String="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.ReleaseCharacteristic"/>
+            </Record>
+            <Record Type="UI.DataFieldForAction">
+              <PropertyValue Property="Label" String="New Version"/>
+              <PropertyValue Property="Action" String="com.sap.gateway.srvd.qm.inspcharacteristic.v0001.CreateNewVersion"/>
+            </Record>
+          </Collection>
+        </Annotation>
+
+        <Annotation Term="UI.FieldGroup" Qualifier="GeneralData">
+          <Record Type="UI.FieldGroupType">
+            <PropertyValue Property="Label" String="General Data"/>
+            <PropertyValue Property="Data">
+              <Collection>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="Plant"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="MasterInspCharacteristic"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="MasterInspCharcVersion"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="InspCharacteristicText"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="CharcType"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="ReleaseStatus"/>
+                  <PropertyValue Property="Criticality" Path="StatusCriticality"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="IsQuantitative"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="IsRequiredCharacteristic"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="ValidFrom"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="InspectorNotes"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+
+        <Annotation Term="UI.FieldGroup" Qualifier="ToleranceSpecs">
+          <Record Type="UI.FieldGroupType">
+            <PropertyValue Property="Label" String="Quantitative Tolerances (SPC)"/>
+            <PropertyValue Property="Data">
+              <Collection>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="TargetValue"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="LowerSpecificationLimit"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="UpperSpecificationLimit"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="UnitOfMeasure"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="DecimalPlaces"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+
+        <Annotation Term="UI.FieldGroup" Qualifier="CatalogAndSampling">
+          <Record Type="UI.FieldGroupType">
+            <PropertyValue Property="Label" String="Inspection Method &amp; Catalogs"/>
+            <PropertyValue Property="Data">
+              <Collection>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="InspectionMethod"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="SelectedSet"/>
+                </Record>
+                <Record Type="UI.DataField">
+                  <PropertyValue Property="Value" Path="SamplingProcedure"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+
+        <Annotation Term="UI.Facets">
+          <Collection>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="GeneralDataFacet"/>
+              <PropertyValue Property="Label" String="General Data"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#GeneralData"/>
+            </Record>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="ToleranceSpecsFacet"/>
+              <PropertyValue Property="Label" String="Quantitative Tolerances (SPC)"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#ToleranceSpecs"/>
+            </Record>
+            <Record Type="UI.ReferenceFacet">
+              <PropertyValue Property="ID" String="CatalogAndSamplingFacet"/>
+              <PropertyValue Property="Label" String="Inspection Method &amp; Catalogs"/>
+              <PropertyValue Property="Target" AnnotationPath="@UI.FieldGroup#CatalogAndSampling"/>
+            </Record>
+          </Collection>
+        </Annotation>
+      </Annotations>
+
+    </Schema>
+  </edmx:DataServices>
+</edmx:Edmx>

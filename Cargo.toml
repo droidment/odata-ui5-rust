@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/odata-csdl",
+    "crates/odata-ui-ir",
+    "crates/odata-client",
+    "crates/app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/droidment/odata-ui5-rust"
+
+[workspace.dependencies]
+odata-csdl = { path = "crates/odata-csdl" }
+odata-ui-ir = { path = "crates/odata-ui-ir" }
+odata-client = { path = "crates/odata-client" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+roxmltree = "0.21"
+urlencoding = "2.1"
+web-time = "1.1"
+log = "0.4"
+egui = "0.38.0"
+eframe = "0.38.0"
+egui_extras = "0.38.0"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 2

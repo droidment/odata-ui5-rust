@@ -1,0 +1,13 @@
+[package]
+name = "odata-csdl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "OData V4 EDMX/CSDL parser and SAP Fiori vocabulary annotation resolver"
+
+[dependencies]
+roxmltree = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }

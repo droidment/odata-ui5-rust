@@ -1,25 +1,42 @@
 # odata-ui5-rust
 
-Porting SAP UI5 / Fiori Elements OData apps to a native Rust desktop UI.
+Porting SAP UI5 / Fiori Elements OData apps to a native Rust desktop (Windows/Linux) and WebAssembly UI.
 
 ## Overview
 
-`odata-ui5-rust` explores a metadata- and annotation-driven desktop client for OData services in Rust on Windows. Instead of hardcoding views per service, it compiles OData `$metadata` (CSDL) and UI/Vocabulary annotations into an intermediate UI blueprint and renders dynamic list reports, object pages, filters, value helps, and bound/unbound actions at runtime.
+`odata-ui5-rust` is a metadata- and annotation-driven OData client in pure Rust. Instead of hardcoding screens per service, it compiles OData V4 `$metadata` (CSDL) and SAP Fiori vocabulary annotations (`UI.*`, `Common.*`) into an intermediate UI blueprint (`AppBlueprint`) and renders dynamic List Reports, Object Pages, Filter Bars, Value Helps, and bound actions at runtime via `egui`/`eframe` — compiling from a single codebase to both **Windows Native (`.exe`)** and **WebAssembly (`wasm32-unknown-unknown`)**.
 
-## Architecture
+## Crate Layout
 
-1. **`CSDL + Annotation Resolver`** — Parses OData `$metadata` XML, vocabulary annotations (and optional v2 `sap:*` attributes), and local overrides, including dynamic annotation expressions.
-2. **`UI Blueprint Compiler (IR)`** — Compiles entity containers, capabilities, `UI.LineItem`, `UI.SelectionFields`, `UI.HeaderInfo`, `UI.Facets`, `UI.FieldGroup`, and action bindings into a UI-framework-agnostic Intermediate Representation (with fallback heuristics when annotations are sparse).
-3. **`Dynamic OData Client`** — Handles async HTTP/JSON communication, typed dynamic values (`EdmValue`), `$select`/`$filter`/`$orderby`/`$expand`, pagination, ETag concurrency, and actions/functions.
-4. **`Dynamic UI Renderer`** — Native Windows desktop interface driven directly by the compiled UI IR.
+- `crates/odata-csdl` — EDMX/CSDL XML parser, schema/vocabulary alias resolver, and `AnnotationExpr` AST.
+- `crates/odata-ui-ir` — Compiles CSDL + annotations + fallback heuristics into `AppBlueprint`, `EntityAppSpec`, `ListSpec`, `ObjectSpec`, `FacetSpec`, `FieldSpec`, `ValueHelpSpec`, and `ActionSpec`.
+- `crates/odata-client` — Cross-platform async OData V4 HTTP/JSON client (`reqwest` native TLS on Windows/Linux and browser `fetch` on WASM), typed `EdmValue` codec, `ODataQuery` builder, and a seeded offline `MockInspectionService` modeling SAP Fiori app **Manage Master Inspection Characteristics (F2358)**.
+- `crates/app` (`odata-ui5-app`) — SAP Fiori Horizon Light/Dark dynamic renderer with dual Windows/Desktop Native and `trunk` WebAssembly entrypoints.
+- `assets/metadata/inspection_characteristics_metadata.xml` — Sample SAP QM F2358 OData V4 `$metadata` document with `UI.HeaderInfo`, `UI.SelectionFields`, `UI.LineItem`, `UI.Facets`, `UI.FieldGroup`, `Common.ValueList`, and bound actions.
 
-## Planned Crate Layout
+## Building & Running
 
-- `crates/odata-csdl` — EDMX/CSDL XML parser, vocabulary resolver, annotation merger, and expression AST.
-- `crates/odata-ui-ir` — Compiles CSDL + annotations + fallback heuristics into `AppBlueprint`, `ListSpec`, `ObjectSpec`, `FieldSpec`, and `ActionSpec`.
-- `crates/odata-client` — Async OData HTTP/JSON client, dynamic `EdmValue` codec, query builder, and authentication.
-- `crates/app` — Windows desktop UI application consuming `odata-ui-ir` and `odata-client`.
+### Run Desktop Native (Linux / Windows)
+```bash
+cargo run -p odata-ui5-app
+```
 
-## Status
+### Cross-Compile Windows Native `.exe` (from Linux)
+```bash
+cargo build -p odata-ui5-app --target x86_64-pc-windows-gnu
+```
 
-Initial repository setup.
+### Build & Serve WebAssembly (Browser)
+```bash
+cd crates/app
+trunk serve --port 8080
+# Or produce a static dist/ bundle:
+trunk build --release
+```
+
+### Run Workspace Tests & Checks
+```bash
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
+```
