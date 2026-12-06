@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SAP Fiori Horizon App",
+  "version": "0.3.0",
+  "identifier": "com.droidment.fiori.runtime",
+  "build": {
+    "frontendDist": "../../ui/runtime-app/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SAP Fiori Horizon App",
+        "width": 1360,
+        "height": 840,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

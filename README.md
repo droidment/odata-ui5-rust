@@ -1,54 +1,44 @@
 # odata-ui5-rust
 
-Rust SAP Fiori Generator & Runtime — convert SAP Fiori Apps Library apps or custom SAPUI5 `.zip` / `webapp/` projects into strongly-typed, single-binary **Windows Native (`.exe`)** and **WebAssembly (`wasm32-unknown-unknown`)** applications with live runtime layout and rule adaptation.
+Rust SAP Fiori Generator & Runtime — convert SAP Fiori Apps Library apps or custom SAPUI5 `.zip` / `webapp/` projects into standalone **Tauri v2 + React + Tailwind CSS v4 + shadcn/ui** **Windows (`.exe`)** and **Web** applications with zero local Rust/Node toolchain required on Windows.
 
 ## Overview
 
-`odata-ui5-rust` pairs a standalone **Rust Fiori Generator** (`fiori-generator` desktop GUI Wizard and `fiori-generator-cli`) with a metadata-, annotation-, and SAPUI5-view-driven code generator & UI framework:
+`odata-ui5-rust` pairs a **Tauri v2 + shadcn/ui** desktop **Rust Fiori Generator** (`fiori-generator.exe`) and CLI (`fiori-generator-cli.exe`) with a Rust OData/SAPUI5 ingestion engine and zero-toolchain single-`.exe` packer (`FIORIPAK`):
 
-1. **Ingest & Inspect**: Pass a SAP Fiori Apps Library ID/URL (e.g. `F2358`, `F3074A`, `F0842A`, or URL) or a custom SAPUI5 `.zip` / `webapp/` folder.
-2. **Artifact Checklist & Prompting**: Automatically detects and prompts for any missing artifacts (`$metadata` XML, external `annotations.xml`, `manifest.json`, XML views, controllers, `i18n.properties`, SAP OData URL, and mock seed JSON).
-3. **Optional Google Gemini API (`GEMINI_API_KEY`)**: Uses Gemini (via `x-goog-api-key` HTTP header, never embedded in generated binaries) to synthesize missing `$metadata` XML or translate JS controller logic into typed button visibility & data-action rules, with deterministic offline defaults when no key is supplied.
-4. **Strongly-Typed Codegen & Single-Binary Compilation**: Emits a self-contained Rust crate (`FieldId`, `ActionId`, typed `<Entity>Row` structs) and compiles both a single Windows `.exe` (`x86_64-pc-windows-gnu` or native Windows) and a WebAssembly bundle (`trunk`).
-5. **On-the-Fly Live Adaptation**: Every generated app includes **`⚙ Columns`** (add/remove/reorder/resize widths), **`⚙ Adapt Filters`**, **`⚙ Rules & Actions`** (`Hide When` button rules & `WHEN ... -> THEN ...` data-driven action rules), **`💾 Variant JSON`** hot-export/import, and automatic `eframe::Storage` persistence.
+1. **Ingest & Inspect**: Pass a SAP Fiori Apps Library ID/URL (e.g., `F0842A`, `F2358`, `F3074A`, or URL) or a custom SAPUI5 `.zip` / `webapp/` folder.
+2. **Artifact Checklist & Prompting**: Detects and prompts for missing artifacts (`$metadata` XML, external `annotations.xml`, `manifest.json`, XML views, controllers, `i18n.properties`, SAP OData URL, and mock seed JSON).
+3. **Optional Google Gemini API (`GEMINI_API_KEY`)**: Uses Gemini (via `x-goog-api-key` HTTP header, never embedded in generated binaries) to synthesize missing `$metadata` XML or translate JS controller logic into typed button visibility and data-action rules, with deterministic offline defaults when no key is supplied.
+4. **Zero-Toolchain Instant Standalone Pack (<1s)**: Both `fiori-generator.exe` and `fiori-generator-cli.exe` embed a prebuilt static MSVC `fiori-tauri-runtime.exe` (statically linking `WebView2LoaderStatic.lib` and the React + shadcn/ui bundle) plus static web assets. On any Windows 10/11 machine — **with no `cargo`, `rustc`, Visual Studio C++ Build Tools, or `node` installed** — the generator produces:
+   - The full editable strongly-typed Rust source crate (`Cargo.toml`, `src/domain.rs`, `src/rules.rs`, `src/app.rs`, `src/odata.rs`, `src/main.rs`),
+   - `dist/<app>.exe` — a single standalone ~10 MB Windows GUI `.exe` (`FIORIPAK` PE overlay, zero external DLLs), and
+   - `dist/web/` — a ~390 KB standalone shadcn/ui Web bundle (`index.html`, `assets/*.js`, `assets/*.css`).
+5. **On-the-Fly Live Adaptation**: Every generated app includes **`Columns`** (add/remove/reorder/drag-resize widths), **`Adapt Filters`**, **`Rules & Actions`** (`Always Hide` / `Hide When` / `Disable When` button rules & `WHEN -> THEN` data-driven action rules), **`Variant JSON`** hot-export/import, Light/Dark mode, and automatic layout persistence.
 
-## Crate Layout
+## Repository Layout
 
+### Rust Workspace Crates
 - `crates/odata-csdl` — OData V2 & V4 EDMX/CSDL XML parser (`sap:label`, `<FunctionImport>`, `sap:action-for`, `UI.*` / `Common.*` annotations).
 - `crates/odata-ui-ir` — Compiles CSDL + annotations + fallback heuristics into `AppBlueprint`, `EntityAppSpec`, `ListSpec`, `ObjectSpec`, `FacetSpec`, `FieldSpec`, `ValueHelpSpec`, and `ActionSpec`.
 - `crates/odata-client` — Cross-platform OData HTTP/JSON client and seeded offline `MockInspectionService`.
-- `crates/app` (`odata-ui5-app`) — Built-in SAP Fiori Horizon F2358 Inspection Characteristics app (Windows `.exe` + WASM).
 - `crates/ui5-ingest` — SAPUI5 `.zip` / folder parser for `manifest.json`, `i18n*.properties`, `*.view.xml` / `*.fragment.xml` (including `{= ${Prop} op val }` expressions), and `*.controller.js`.
-- `crates/fiori-generator-core` — Catalog templates, artifact inspector, Google Gemini integration, strongly-typed Rust app generator, and `cargo` / `trunk` builder.
-- `crates/fiori-generator-cli` — CLI frontend (`inspect`, `export-sample-zip`, `generate`).
-- `crates/fiori-generator-ui` (`fiori-generator`) — Standalone SAP Fiori Horizon 4-step desktop GUI Wizard (`.exe`).
-- `assets/samples/custom_qm_worklist/` — Sample custom OData V2 SAPUI5 Worklist / Object Page app.
+- `crates/fiori-pack` — `FIORIPAK` PE overlay packer/reader and HTML `<script id="fiori-app-pack">` injector.
+- `crates/fiori-generator-core` — Catalog templates, artifact inspector, Google Gemini integration, Rust codegen, zero-toolchain packer, and smart `cargo` discovery.
+- `crates/fiori-generator-cli` — CLI frontend (`inspect`, `export-sample-zip`, `bundle-stubs`, `generate`).
+- `crates/fiori-tauri-runtime` — Tauri v2 standalone desktop runtime reading its own `FIORIPAK` PE overlay and serving OData + layout persistence IPC commands.
+- `crates/fiori-tauri-generator` (`fiori-generator`) — Tauri v2 + shadcn/ui 4-step desktop Generator Wizard with native OS dialogs and streaming build console.
+- `crates/app` (`odata-ui5-app`) — Original F2358 Inspection Characteristics `egui` reference app.
 
-## Building & Running
+### Frontend UIs (React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui)
+- `ui/runtime-app/` — Generated SAP Fiori Horizon Worklist + Object Inspector UI (runs inside Tauri `.exe` via IPC and standalone in any web browser).
+- `ui/generator-app/` — 4-step Rust Fiori Generator Wizard UI.
 
-### Launch the Rust Fiori Generator GUI Wizard
+## Building & Testing
+
+### Build Frontends
 ```bash
-cargo run -p fiori-generator-ui --bin fiori-generator
-```
-
-### Generate & Compile via CLI
-```bash
-# Export the built-in custom SAPUI5 sample .zip
-cargo run -p fiori-generator-cli -- export-sample-zip /tmp/custom_qm_worklist.zip
-
-# Inspect missing/present artifacts
-cargo run -p fiori-generator-cli -- inspect --zip /tmp/custom_qm_worklist.zip
-
-# Generate & compile standalone Windows .exe + WASM bundle
-cargo run -p fiori-generator-cli -- generate \
-  --zip /tmp/custom_qm_worklist.zip \
-  --out /tmp/generated-qm-app \
-  --exe --wasm --release --non-interactive
-```
-
-### Cross-Compile Standalone Generator Windows `.exe`s (from Linux)
-```bash
-cargo build --release -p fiori-generator-ui -p fiori-generator-cli --target x86_64-pc-windows-gnu
+(cd ui/runtime-app && npm install && npm run build)
+(cd ui/generator-app && npm install && npm run build)
 ```
 
 ### Run Workspace Tests & Checks
@@ -56,5 +46,12 @@ cargo build --release -p fiori-generator-ui -p fiori-generator-cli --target x86_
 cargo fmt --all -- --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy -p odata-csdl -p odata-ui-ir -p odata-client -p odata-ui5-app --target wasm32-unknown-unknown -- -D warnings
+```
+
+### Generate Standalone `.exe` & Web Bundle via CLI
+```bash
+cargo run -p fiori-generator-cli -- generate \
+  --fiori F0842A \
+  --out /tmp/f0842a-app \
+  --exe --wasm --non-interactive
 ```

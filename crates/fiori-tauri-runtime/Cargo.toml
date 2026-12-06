@@ -1,0 +1,22 @@
+[package]
+name = "fiori-tauri-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Tauri v2 + shadcn/ui standalone SAP Fiori Horizon desktop runtime"
+
+[[bin]]
+name = "fiori-tauri-runtime"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fiori-pack = { workspace = true }
+serde_json = { workspace = true }
+urlencoding = { workspace = true }
+tauri = { version = "2", features = ["custom-protocol"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "charset"] }

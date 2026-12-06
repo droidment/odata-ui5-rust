@@ -11,6 +11,7 @@ description = "Core inspection, Google Gemini synthesis, strongly-typed Rust cod
 odata-csdl = { workspace = true }
 odata-ui-ir = { workspace = true }
 ui5-ingest = { workspace = true }
+fiori-pack = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

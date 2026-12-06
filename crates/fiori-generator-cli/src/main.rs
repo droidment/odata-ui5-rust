@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use fiori_generator_core::builder::{
-    BuildOptions, ToolchainStatus, build_generated_project, run_generated_tests,
+    BuildBackend, BuildOptions, ToolchainStatus, build_generated_project, run_generated_tests,
 };
 use fiori_generator_core::catalog::export_sample_custom_zip;
 use fiori_generator_core::codegen::{
@@ -18,6 +18,7 @@ use fiori_generator_core::inspector::{
     ArtifactOverrides, ArtifactRequirement, ArtifactStatus, InspectionReport, SourceKind,
     inspect_source,
 };
+use fiori_generator_core::packer::{build_packed_app_spec, bundle_runtime_stubs_zip};
 
 fn main() -> ExitCode {
     match run() {
@@ -47,6 +48,35 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let path = export_sample_custom_zip(&out_zip)?;
             println!("Exported sample custom SAPUI5 bundle to {}", path.display());
         }
+        "bundle-stubs" => {
+            let mut exe_path: Option<PathBuf> = None;
+            let mut wasm_dir: Option<PathBuf> = None;
+            let mut out_zip: Option<PathBuf> = None;
+            let mut i = 0usize;
+            while i < rest.len() {
+                match rest[i].as_str() {
+                    "--exe" => {
+                        i += 1;
+                        exe_path = rest.get(i).map(PathBuf::from);
+                    }
+                    "--wasm-dir" => {
+                        i += 1;
+                        wasm_dir = rest.get(i).map(PathBuf::from);
+                    }
+                    "--out" => {
+                        i += 1;
+                        out_zip = rest.get(i).map(PathBuf::from);
+                    }
+                    other => return Err(format!("unknown bundle-stubs flag '{other}'").into()),
+                }
+                i += 1;
+            }
+            let exe = exe_path.ok_or("bundle-stubs requires --exe <RUNNER_EXE>")?;
+            let wasm = wasm_dir.ok_or("bundle-stubs requires --wasm-dir <WASM_DIST>")?;
+            let out = out_zip.ok_or("bundle-stubs requires --out <OUT_ZIP>")?;
+            let bundled = bundle_runtime_stubs_zip(&exe, &wasm, &out)?;
+            println!("Bundled runtime stubs archive to {}", bundled.display());
+        }
         "inspect" => {
             let opts = CliArgs::parse(rest)?;
             let source = opts.resolve_source()?;
@@ -60,7 +90,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         other => {
             return Err(format!(
-                "unknown subcommand '{other}' (expected inspect | export-sample-zip | generate)"
+                "unknown subcommand '{other}' (expected inspect | export-sample-zip | bundle-stubs | generate)"
             )
             .into());
         }
@@ -166,18 +196,22 @@ fn run_generate(rest: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         generated.action_count
     );
 
+    let toolchain = ToolchainStatus::detect();
     if opts.test_generated {
-        run_generated_tests(
-            &generated.output_dir,
-            opts.target_cache.as_deref(),
-            |line| {
-                println!("{line}");
-            },
-        )?;
+        if toolchain.cargo_version.is_some() || opts.backend == BuildBackend::CargoCompile {
+            run_generated_tests(
+                &generated.output_dir,
+                opts.target_cache.as_deref(),
+                |line| {
+                    println!("{line}");
+                },
+            )?;
+        } else {
+            println!("Skipping cargo test (local cargo not found; using Instant Standalone Pack).");
+        }
     }
 
     if opts.build_exe || opts.build_native || opts.build_wasm {
-        let toolchain = ToolchainStatus::detect();
         println!(
             "Toolchain: cargo={}, win-gnu={}, mingw-gcc={}, wasm={}, trunk={}",
             toolchain.cargo_version.as_deref().unwrap_or("missing"),
@@ -186,6 +220,12 @@ fn run_generate(rest: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             toolchain.has_wasm_target,
             toolchain.trunk_version.as_deref().unwrap_or("missing"),
         );
+
+        let packed_spec = build_packed_app_spec(
+            &report,
+            &enhancement,
+            overrides.odata_service_url.as_deref(),
+        )?;
 
         let outcome = build_generated_project(
             &BuildOptions {
@@ -196,6 +236,8 @@ fn run_generate(rest: &[String]) -> Result<(), Box<dyn std::error::Error>> {
                 build_windows_exe: opts.build_exe,
                 build_wasm: opts.build_wasm,
                 release_mode: opts.release,
+                backend: opts.backend,
+                packed_spec: Some(packed_spec),
             },
             |line| println!("{line}"),
         )?;
@@ -340,6 +382,7 @@ struct CliArgs {
     release: bool,
     test_generated: bool,
     target_cache: Option<PathBuf>,
+    backend: BuildBackend,
     non_interactive: bool,
 }
 
@@ -376,6 +419,19 @@ impl CliArgs {
                 "--model" => parsed.model = next_val(&mut idx)?,
                 "--rules-prompt" => parsed.rules_prompt = Some(next_val(&mut idx)?),
                 "--target-cache" => parsed.target_cache = Some(PathBuf::from(next_val(&mut idx)?)),
+                "--backend" => {
+                    let v = next_val(&mut idx)?;
+                    parsed.backend = match v.to_ascii_lowercase().as_str() {
+                        "auto" => BuildBackend::Auto,
+                        "pack" | "instant" => BuildBackend::InstantPack,
+                        "cargo" | "compile" => BuildBackend::CargoCompile,
+                        _ => {
+                            return Err(format!(
+                                "invalid --backend '{v}' (expected auto | pack | cargo)"
+                            ));
+                        }
+                    };
+                }
                 "--synthesize-metadata" => parsed.synthesize_metadata = true,
                 "--exe" => parsed.build_exe = true,
                 "--native" => parsed.build_native = true,
@@ -451,11 +507,12 @@ fn print_usage() {
 USAGE:
   fiori-generator-cli inspect (--fiori <REF> | --zip <PATH> | --dir <PATH>) [--metadata <FILE>] [--annotations <FILE>]
   fiori-generator-cli export-sample-zip <OUT_ZIP>
+  fiori-generator-cli bundle-stubs --exe <RUNNER_EXE> --wasm-dir <WASM_DIST> --out <OUT_ZIP>
   fiori-generator-cli generate (--fiori <REF> | --zip <PATH> | --dir <PATH>) --out <DIR>
       [--metadata <FILE>] [--annotations <FILE>] [--seed <FILE>]
       [--service-url <URL>] [--title <TITLE>] [--entity-set <NAME>] [--package-name <PKG>]
       [--api-key <KEY>] [--model <MODEL>] [--rules-prompt <TEXT>] [--synthesize-metadata]
-      [--exe] [--native] [--wasm] [--release] [--test-generated] [--target-cache <DIR>]
+      [--backend <auto|pack|cargo>] [--exe] [--native] [--wasm] [--release] [--test-generated] [--target-cache <DIR>]
       [--non-interactive]
 "
     );

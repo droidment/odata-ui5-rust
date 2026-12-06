@@ -3,6 +3,7 @@ pub mod catalog;
 pub mod codegen;
 pub mod gemini;
 pub mod inspector;
+pub mod packer;
 
 use thiserror::Error;
 
