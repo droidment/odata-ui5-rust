@@ -1,0 +1,5 @@
+6d8c8e2adad62d2ae825b4842154a07c287eba4185e187cb4fe3e1f2c1574aa1  fiori-generator.exe
+64286963d93f14bb998863af265bab87b12e05c3656c1d33f7f91f9add74eaf4  fiori-generator-cli.exe
+71c4eb9e123179351414778c78e7e4c3028356ef380037fad9a7016218f02a09  sap-fiori-f0842a-demo.exe
+15b356ec7338eb7cb36babac68c0d179ebd3b4cc169bbdced2cc92b66ebc8d97  sample-custom-ui5-worklist.zip
+78bdb82fd247f172ed7c80f73b8ed1455ce6f1948b4a143d8e326accd8dca4a5  fiori-generator-tauri-windows-x64.zip
